@@ -76,6 +76,25 @@ final class HeadItemFactory {
                         .getBytes(StandardCharsets.UTF_8));
     }
 
+    static boolean isPrize(ItemStack item) {
+        // Avoid inspecting metadata for unrelated dropped items.
+        if (switch (item.getType()) {
+            case PLAYER_HEAD, CREEPER_HEAD, ZOMBIE_HEAD, SKELETON_SKULL,
+                    WITHER_SKELETON_SKULL, PIGLIN_HEAD, DRAGON_HEAD -> false;
+            default -> true;
+        }) {
+            return false;
+        }
+        var meta = item.getItemMeta();
+        if (meta == null) {
+            return false;
+        }
+        var data = meta.getPersistentDataContainer();
+        return Byte.valueOf((byte) 1).equals(data.get(SPECIAL_HEAD_KEY, PersistentDataType.BYTE))
+                && "prize".equals(data.get(TIER_KEY, PersistentDataType.STRING))
+                && data.has(MOB_KEY, PersistentDataType.STRING);
+    }
+
     private static void applyPrizeMeta(ItemStack item, HeadType headType) {
         PrizeHeadPresentation presentation = PrizeHeadPresentation.forHead(headType);
 

@@ -128,7 +128,7 @@ prize-heads:
     count: 20
 ```
 
-Prize Heads use a gold trophy name, permanent glint, rarity lore, and persistent `pheads:special_head`, `pheads:mob`, and `pheads:tier` metadata. The particle burst is a one-time visual effect only; Prize Heads do not grant gameplay powers.
+Prize Heads use a gold trophy name, rarity lore, an item glint override, and persistent `pheads:special_head`, `pheads:mob`, and `pheads:tier` metadata. Minecraft's skull renderer may not display the enchantment glint even with the correct item metadata ([MC-69683](https://bugs.mojang.com/browse/MC-69683)). Dropped Prize Head items have a glowing outline as a visual fallback. Eligible natural Prize Head drops produce a one-time configured particle burst, with forced delivery to improve visibility; cancelled deaths and removed drops do not trigger it. Giving or tossing a trophy does not trigger the death burst, and placed heads do not continuously emit particles. Prize Heads do not grant gameplay powers.
 
 PHeads adds configured drops without removing or replacing vanilla drops.
 

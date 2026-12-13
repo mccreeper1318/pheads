@@ -1,5 +1,7 @@
 package io.github.mccreeper1318.pheads;
 
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Location;
@@ -16,6 +18,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -24,6 +27,7 @@ final class HeadDropListener implements Listener {
 
     private final KillAttributionTracker killAttributionTracker;
     private final HeadDropRoller headDropRoller;
+    private final Map<EntityDeathEvent, ItemStack> pendingPrizeEffects = new WeakHashMap<>();
     private HeadDropConfig config;
 
     HeadDropListener(HeadDropConfig config) {
@@ -73,7 +77,7 @@ final class HeadDropListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityDeath(EntityDeathEvent event) {
-        if (!isPlayerAttributed(event)) {
+        if (event.isCancelled() || !isPlayerAttributed(event)) {
             return;
         }
 
@@ -93,12 +97,35 @@ final class HeadDropListener implements Listener {
                         config.chanceFor(headType));
 
         if (result == HeadDropRoller.Result.PRIZE) {
-            event.getDrops().add(
-                    HeadItemFactory.createPrize(headType, event.getEntity()));
-            emitPrizeParticles(event);
+            ItemStack prize = HeadItemFactory.createPrize(headType, event.getEntity());
+            event.getDrops().add(prize);
+            pendingPrizeEffects.put(event, prize);
         } else if (result == HeadDropRoller.Result.NORMAL) {
             event.getDrops().add(
                     HeadItemFactory.create(headType, event.getEntity()));
+        }
+    }
+
+    // Observe the final death outcome, not an intermediate drop list. Remove the
+    // pending entry even if a later listener cancelled the death.
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPrizeDeathFinalized(EntityDeathEvent event) {
+        ItemStack prize = pendingPrizeEffects.remove(event);
+        if (prize == null || event.isCancelled()
+                || prize.getAmount() <= 0
+                || !HeadItemFactory.isPrize(prize)
+                || event.getDrops().stream().noneMatch(drop -> drop == prize)) {
+            return;
+        }
+        emitPrizeParticles(event);
+    }
+
+    // Vanilla skull rendering may ignore glint even with the correct override.
+    // A dropped trophy has a visible outline independent of its item model.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPrizeItemSpawn(ItemSpawnEvent event) {
+        if (!event.isCancelled() && HeadItemFactory.isPrize(event.getEntity().getItemStack())) {
+            event.getEntity().setGlowing(true);
         }
     }
 
@@ -173,7 +200,7 @@ final class HeadDropListener implements Listener {
         }
 
         Location location =
-                event.getEntity().getLocation().add(0.0D, 0.6D, 0.0D);
+                event.getEntity().getLocation().clone().add(0.0D, 0.6D, 0.0D);
         event.getEntity().getWorld().spawnParticle(
                 config.prizeParticle(),
                 location,
@@ -181,7 +208,9 @@ final class HeadDropListener implements Listener {
                 0.35D,
                 0.35D,
                 0.35D,
-                0.02D);
+                0.02D,
+                null,
+                true);
     }
 
     private boolean shouldDrop(double chancePercent) {

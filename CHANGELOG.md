@@ -9,6 +9,11 @@
 - Updated the Paper API target and plugin metadata to 26.4 (build 64-alpha for development).
 - Aligned the test suite with a pinned upstream MockBukkit 26.4 source build.
 
+### Fixed
+
+- Improved Prize Head drop particle visibility and skipped effects for cancelled or removed drops.
+- Added a glowing dropped-item outline for Prize Heads where vanilla skull glint is not rendered.
+
 ## 0.1.1
 
 ### Added

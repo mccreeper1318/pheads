@@ -1,6 +1,7 @@
 package io.github.mccreeper1318.pheads;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,6 +47,19 @@ class PrizeHeadItemFactoryTest {
         assertPrizeMetadata(item, "pig");
         assertTrue(skullMeta.hasEnchantmentGlintOverride());
         assertTrue(skullMeta.getEnchantmentGlintOverride());
+    }
+
+    @Test
+    void prizeIdentityIsSeparateFromNormalHeadAndUsesNoRealEnchantments() {
+        for (HeadType type : new HeadType[]{HeadType.CREEPER, HeadType.PIG}) {
+            ItemStack normal = HeadItemFactory.create(type);
+            ItemStack prize = HeadItemFactory.createPrize(type);
+            assertFalse(HeadItemFactory.isPrize(normal));
+            assertTrue(HeadItemFactory.isPrize(prize));
+            assertTrue(HeadItemFactory.isPrize(prize.clone()));
+            assertTrue(prize.getItemMeta().getEnchants().isEmpty());
+        }
+        assertFalse(HeadItemFactory.isPrize(new ItemStack(Material.STONE)));
     }
 
     private static void assertPrizeMetadata(ItemStack item, String mobKey) {
