@@ -6,6 +6,8 @@
 
 - Updated Gradle wrapper from 9.8.2 to 9.9.3.
 - Updated MockBukkit for Paper 26.3 from 4.118.0 to 4.130.0.
+- Updated the Paper API target and plugin metadata to 26.4 (build 64-alpha for development).
+- Aligned the test suite with a pinned upstream MockBukkit 26.4 source build.
 
 ## 0.1.1
 

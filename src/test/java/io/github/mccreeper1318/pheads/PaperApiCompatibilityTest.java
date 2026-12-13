@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Keyed;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.World;
+import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -25,6 +30,14 @@ class PaperApiCompatibilityTest {
         assertNotNull(DamageSource.class.getMethod("getCausingEntity"));
         assertNotNull(DamageSource.class.getMethod("getDamageLocation"));
         assertNotNull(DamageSource.class.getMethod("getDamageType"));
+    }
+
+    @Test
+    void paperTwentySixFourAndPrizePresentationContractsAreAvailable() throws NoSuchMethodException {
+        assertEquals("FROSTBITE", EntityType.valueOf("FROSTBITE").name());
+        assertNotNull(ItemMeta.class.getMethod("setEnchantmentGlintOverride", Boolean.class));
+        assertNotNull(World.class.getMethod("spawnParticle", Particle.class, Location.class,
+                int.class, double.class, double.class, double.class, double.class));
     }
 
     @Test

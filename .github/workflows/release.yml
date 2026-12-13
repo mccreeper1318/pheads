@@ -47,6 +47,14 @@ jobs:
             +refs/heads/dev:refs/remotes/origin/dev
           .github/scripts/verify-release-lineage.sh "$TAG"
 
+      - name: Check out pinned MockBukkit 26.4 source
+        uses: actions/checkout@v7
+        with:
+          repository: MockBukkit/MockBukkit
+          ref: 0be79e60abe7aff020ddda097034a3119e835ad2
+          path: test-dependencies/mockbukkit
+          persist-credentials: false
+
       - name: Set up Java 25
         uses: actions/setup-java@v6
         with:

@@ -18,6 +18,14 @@ jobs:
       - name: Run release lineage tests
         run: ./.github/scripts/test-release-lineage.sh
 
+      - name: Check out pinned MockBukkit 26.4 source
+        uses: actions/checkout@v7
+        with:
+          repository: MockBukkit/MockBukkit
+          ref: 0be79e60abe7aff020ddda097034a3119e835ad2
+          path: test-dependencies/mockbukkit
+          persist-credentials: false
+
       - name: Set up Java 25
         uses: actions/setup-java@v6
         with:
@@ -40,6 +48,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
+      - name: Check out pinned MockBukkit 26.4 source
+        uses: actions/checkout@v7
+        with:
+          repository: MockBukkit/MockBukkit
+          ref: 0be79e60abe7aff020ddda097034a3119e835ad2
+          path: test-dependencies/mockbukkit
+          persist-credentials: false
 
       - name: Set up Java 25
         uses: actions/setup-java@v6

@@ -6,7 +6,7 @@ PHeads only rolls its configured head drops when the killed mob or player is cre
 
 ## Requirements
 
-- Paper 26.3
+- Paper 26.4 (development targets build 64-alpha; use 0.1.1 for Paper 26.3)
 - Java 25
 
 ## Installation
@@ -132,7 +132,7 @@ Prize Heads use a gold trophy name, permanent glint, rarity lore, and persistent
 
 PHeads adds configured drops without removing or replacing vanilla drops.
 
-Existing configuration files from earlier releases remain valid in 0.1.1. If a newly added mob key is absent from an older configuration, PHeads uses a `2.5%` drop chance for that mob until the key is added to `config.yml`.
+Existing configuration files from 0.1.1 and earlier remain valid in 0.1.2. If a newly added mob key is absent from an older configuration, PHeads uses a `2.5%` drop chance for that mob until the key is added to `config.yml`.
 
 ## Commands
 
@@ -141,7 +141,8 @@ Existing configuration files from earlier releases remain valid in 0.1.1. If a n
 | Command | Description | Permission |
 | --- | --- | --- |
 | `/pheads reload` | Reloads `config.yml` without restarting the server. | `pheads.reload` |
-| `/ph give <mob-head>` | Gives the executing player one normal supported mob head. | `pheads.give` |\n| `/ph give trophy <mob-head>` | Gives the executing player one Prize/Trophy Head. | `pheads.give` |
+| `/ph give <mob-head>` | Gives the executing player one normal supported mob head. | `pheads.give` |
+| `/ph give trophy <mob-head>` | Gives the executing player one Prize/Trophy Head. | `pheads.give` |
 
 Both command permissions default to server operators. Supported mob-head names are available through tab completion, including after `/ph give trophy`.
 
@@ -261,7 +262,16 @@ Player heads use the killed player's profile so the dropped head keeps that play
 
 ## Building from source
 
-The project uses Java 25 and the included Gradle 9.8.2 wrapper.
+The project uses Java 25 and the included Gradle 9.9.3 wrapper.
+
+Until MockBukkit publishes a compatible 26.4 artifact, builds use its upstream 26.4 source at a pinned revision (Paper API build 64-alpha). Before the first build, run these commands from the project root (Git and Java 25 required):
+
+```bash
+git clone https://github.com/MockBukkit/MockBukkit.git test-dependencies/mockbukkit
+git -C test-dependencies/mockbukkit checkout --detach 0be79e60abe7aff020ddda097034a3119e835ad2
+```
+
+CI checks out the same revision automatically. MockBukkit is test-only and is not bundled in the plugin JAR. The source checkout will be replaced with the published 26.4 dependency once available; the stable release will pin a stable Paper API build.
 
 Linux/macOS:
 
