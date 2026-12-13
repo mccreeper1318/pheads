@@ -8,3 +8,6 @@ out/
 .settings/
 .vscode/
 .DS_Store
+
+# Temporary pinned MockBukkit source checkout for Paper 26.4 tests.
+/test-dependencies/

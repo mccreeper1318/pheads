@@ -3,7 +3,8 @@ plugins {
 }
 
 group = "io.github.mccreeper1318"
-val baseVersion = "0.1.1"
+val baseVersion = "0.1.2"
+val paperApiVersion = "26.4.build.64-alpha"
 val releaseVersion = providers.gradleProperty("releaseVersion").orNull
 if (releaseVersion != null) {
     val supportedReleaseVersion =
@@ -25,14 +26,15 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.178-stable")
+    compileOnly("io.papermc.paper:paper-api:${paperApiVersion}")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
-    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.130.0") {
+    // Temporarily substituted with the pinned upstream 26.4 source build in settings.gradle.kts.
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.4:dev-0be79e6") {
         exclude(group = "io.papermc.paper", module = "paper-api")
     }
-    testImplementation("io.papermc.paper:paper-api:26.3.build.178-stable")
+    testImplementation("io.papermc.paper:paper-api:${paperApiVersion}")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
