@@ -23,6 +23,7 @@ public final class PHeadsPlugin extends JavaPlugin {
 
         headDropListener = new HeadDropListener(initialConfig);
         getServer().getPluginManager().registerEvents(headDropListener, this);
+        getServer().getPluginManager().registerEvents(new PrizeHeadBlockListener(getLogger()), this);
 
         PluginCommand pheadsCommand = getCommand("pheads");
         if (pheadsCommand == null) {

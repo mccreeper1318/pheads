@@ -13,6 +13,7 @@
 
 - Improved Prize Head drop particle visibility and skipped effects for cancelled or removed drops.
 - Added a glowing dropped-item outline for Prize Heads where vanilla skull glint is not rendered.
+- Preserved Prize Head name, lore, glint, texture and identity across normal placement and breaking.
 
 ## 0.1.1
 

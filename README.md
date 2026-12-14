@@ -130,6 +130,8 @@ prize-heads:
 
 Prize Heads use a gold trophy name, rarity lore, an item glint override, and persistent `pheads:special_head`, `pheads:mob`, and `pheads:tier` metadata. Minecraft's skull renderer may not display the enchantment glint even with the correct item metadata ([MC-69683](https://bugs.mojang.com/browse/MC-69683)). Dropped Prize Head items have a glowing outline as a visual fallback. Eligible natural Prize Head drops produce a one-time configured particle burst, with forced delivery to improve visibility; cancelled deaths and removed drops do not trigger it. Giving or tossing a trophy does not trigger the death burst, and placed heads do not continuously emit particles. Prize Heads do not grant gameplay powers.
 
+When a Prize Head is placed in 0.1.2 or later, its original item data is stored on the skull block. Breaking the skull normally restores its name, lore, glint override, original texture, and trophy identity into the existing drop. The saved data lives with the block across chunk unloading and server restarts. Heads that already lost their identity before this update cannot be recovered automatically. Explosion drops and other removal paths without an identifiable per-block drop may still lose trophy metadata; the plugin does not create extra items or override vanilla drop rules.
+
 PHeads adds configured drops without removing or replacing vanilla drops.
 
 Existing configuration files from 0.1.1 and earlier remain valid in 0.1.2. If a newly added mob key is absent from an older configuration, PHeads uses a `2.5%` drop chance for that mob until the key is added to `config.yml`.
@@ -262,7 +264,7 @@ Player heads use the killed player's profile so the dropped head keeps that play
 
 ## Building from source
 
-The project uses Java 25 and the included Gradle 9.9.3 wrapper.
+The project uses Java 25 and the included Gradle 9.9.4 wrapper.
 
 Until MockBukkit publishes a compatible 26.4 artifact, builds use its upstream 26.4 source at a pinned revision (Paper API build 64-alpha). Before the first build, run these commands from the project root (Git and Java 25 required):
 
