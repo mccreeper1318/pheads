@@ -95,6 +95,20 @@ final class HeadItemFactory {
                 && data.has(MOB_KEY, PersistentDataType.STRING);
     }
 
+    static HeadType prizeType(ItemStack item) {
+        if (!isPrize(item)) {
+            return null;
+        }
+        String key = item.getItemMeta().getPersistentDataContainer()
+                .get(MOB_KEY, PersistentDataType.STRING);
+        for (HeadType type : HeadType.values()) {
+            if (type.configKey().equals(key) && type.material() == item.getType()) {
+                return type;
+            }
+        }
+        return null;
+    }
+
     private static void applyPrizeMeta(ItemStack item, HeadType headType) {
         PrizeHeadPresentation presentation = PrizeHeadPresentation.forHead(headType);
 
