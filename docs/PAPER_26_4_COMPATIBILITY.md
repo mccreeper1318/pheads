@@ -9,6 +9,6 @@
 
 ## Scope
 
-The existing [26.3 head audit](PAPER_26_3_HEAD_AUDIT.md) remains historical documentation. Existing head and variant mappings, drop rates, trophy metadata, commands and configuration schema are unchanged in this compatibility work. API regression tests cover the skull/profile, damage attribution, keyed variant, glint and particle contracts. Issue #50 adds Frostbite with a distinct sourced head, bringing the catalog to 90 mob types (6 native and 84 custom-textured), plus optional player heads. Issue #51 tracks the Cold Sulfur Cube appearance separately; #52 and #53 track Prize Head effects and persistence bugs.
+The existing [26.3 head audit](PAPER_26_3_HEAD_AUDIT.md) remains historical documentation. Existing head and variant mappings, drop rates, trophy metadata, commands and configuration schema are unchanged in this compatibility work. API regression tests cover the skull/profile, damage attribution, keyed variant, glint and particle contracts. Issue #50 adds Frostbite with a distinct sourced head, bringing the catalog to 90 mob types (6 native and 84 custom-textured), plus optional player heads. Issue #51 evaluated the Cold Sulfur Cube archetype and retained its canonical head: Blue Ice is reversible absorbed equipment, and neither pinned head source supplies a distinct Cold texture. See the [texture audit](HEAD_TEXTURE_SOURCES.md#issue-51-cold-sulfur-cube-evaluation-paper-264). Issues #52 and #53 track Prize Head effects and persistence bugs.
 
 Paper API: https://jd.papermc.io/paper/26.4/
