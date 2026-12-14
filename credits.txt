@@ -1,3 +1,5 @@
 Credits:
 Vanilla Tweaks: https://vanillatweaks.net/
 Teak's Tweaks: https://github.com/teakivy/teaks-tweaks
+MC-datapack (Timo_11), Timo (Frostbite texture reference): https://github.com/MC-datapack/Timo
+BSD 3-Clause notice: src/main/resources/META-INF/LICENSE-TIMO.txt (included in the plugin JAR).

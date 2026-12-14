@@ -12,6 +12,8 @@ The RWELabs repository is used here only as a pinned snapshot of the Vanilla Twe
 
 The newer Paper 26.3 mobs added for 0.1.1 use texture references from **Teak's Tweaks**, which carries a maintained More Mob Heads implementation under the MIT License. Those values are pinned to Teak's Tweaks commit `5ca969779e614cc5f84012677b25fc01e5f1156c`, file `src/main/resources/data/more_mob_heads.json`, Git blob `33ad209c4498514c7bc2726aeb1a2643334de6f2`. The pinned license file at that commit is Git blob `bdcc13de56f4da031dd4f80f2208010bcdbf1fea`.
 
+For Paper 26.4, the Frostbite reference is sourced from **MC-datapack/Timo** (Timo_11), under the BSD 3-Clause License, pinned to commit `dea94477858b09cd617bda5e314a577415248fe5`, file `src/main/java/github/mcdatapack/minecraft/Main.java`, Git blob `bd307dba74e8c0941be1acd3f348cbe857c1516f`. See the [exact source](https://github.com/MC-datapack/Timo/blob/dea94477858b09cd617bda5e314a577415248fe5/src/main/java/github/mcdatapack/minecraft/Main.java) and [license](https://github.com/MC-datapack/Timo/blob/dea94477858b09cd617bda5e314a577415248fe5/LICENSE) (license blob `ed50277621df7043c571cc674a139560f8112bc8`). The source explicitly maps `frostbite` to the Minecraft CDN hash below. Only that reference is used, not the upstream generator code or PNG. The same hash is independently listed for Frostbite in SimplePets and AllMobHeads; those projects are corroboration, not the redistribution source. The BSD notice is included in the JAR at `META-INF/LICENSE-TIMO.txt`.
+
 PHeads stores the texture hash/profile reference, not the PNG skin files, and does not call a third-party head API at runtime. Minecraft resolves the referenced textures through `textures.minecraft.net`.
 
 ## Canonical mappings
@@ -103,6 +105,7 @@ The canonical mappings below are used by commands and as fallbacks. Natural drop
 | `camel-husk` | Camel Husk | `c7d43463d848941159430a232b4d5c17b3b842f866b54a33e748476e40874747` | `src/main/resources/data/more_mob_heads.json` | `33ad209c4498514c7bc2726aeb1a2643334de6f2` |
 | `parched` | Parched | `24aeceff5f26dd8413c5c03547c234ac03108d187af0b9cd834a8ce12598591c` | `src/main/resources/data/more_mob_heads.json` | `33ad209c4498514c7bc2726aeb1a2643334de6f2` |
 | `sulfur-cube` | Sulfur Cube | `a5ca506bfc34b9a8d0bed0530e13651b28c2b01c35c41405a78dce9f7dbd7cdb` | `src/main/resources/data/more_mob_heads.json` | `33ad209c4498514c7bc2726aeb1a2643334de6f2` |
+| `frostbite` | Frostbite | `1adafe4302217749a85c29755804daa62c081f2ec73b2923ffe9cd16a8781240` | `src/main/java/github/mcdatapack/minecraft/Main.java` | `bd307dba74e8c0941be1acd3f348cbe857c1516f` |
 
 ## Variant-aware mappings
 

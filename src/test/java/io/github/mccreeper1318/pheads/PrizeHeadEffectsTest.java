@@ -69,6 +69,10 @@ class PrizeHeadEffectsTest {
     }
 
     private EntityDeathEvent death(boolean playerAttributed) {
+        return death(playerAttributed, EntityType.CREEPER);
+    }
+
+    private EntityDeathEvent death(boolean playerAttributed, EntityType type) {
         UUID worldId = UUID.randomUUID();
         World world = proxy(World.class, (method, args) -> switch (method) {
             case "spawnParticle" -> {
@@ -82,7 +86,7 @@ class PrizeHeadEffectsTest {
         Player killer = proxy(Player.class, (method, args) ->
                 method.equals("getUniqueId") ? killerId : null);
         LivingEntity mob = proxy(LivingEntity.class, (method, args) -> switch (method) {
-            case "getType" -> EntityType.CREEPER;
+            case "getType" -> type;
             case "getKiller" -> playerAttributed ? killer : null;
             case "getLocation" -> new Location(world, 10, 64, 20);
             case "getWorld" -> world;
@@ -94,6 +98,37 @@ class PrizeHeadEffectsTest {
             default -> null;
         });
         return new EntityDeathEvent(mob, source, new ArrayList<>());
+    }
+
+    @Test
+    void frostbiteUsesNormalAndPrizeRollsOnlyForEligiblePlayerKills() throws Exception {
+        for (boolean prize : List.of(false, true)) {
+            HeadDropConfig config = HeadDropConfig.parse(BASE.replace("  creeper: 100.0\n",
+                    "  creeper: 100.0\n  frostbite: 100.0\n") + """
+                    prize-heads:
+                      chances:
+                        frostbite: %s
+                      particles:
+                        enabled: false
+                    """.formatted(prize ? 100.0 : 0.0));
+            HeadDropListener listener = new HeadDropListener(config, new KillAttributionTracker(),
+                    new HeadDropRoller(() -> 0.0));
+            EntityDeathEvent killed = death(true, EntityType.FROSTBITE);
+            listener.onEntityDeath(killed);
+            listener.onPrizeDeathFinalized(killed);
+            assertEquals(1, killed.getDrops().size());
+            ItemStack item = killed.getDrops().getFirst();
+            assertEquals(org.bukkit.Material.PLAYER_HEAD, item.getType());
+            assertEquals(prize, HeadItemFactory.isPrize(item));
+            var meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
+            assertEquals(HeadType.FROSTBITE.textureUrl(),
+                    meta.getPlayerProfile().getTextures().getSkin().toExternalForm());
+            EntityDeathEvent ineligible = death(false, EntityType.FROSTBITE);
+            listener.onEntityDeath(ineligible);
+            listener.onPrizeDeathFinalized(ineligible);
+            assertTrue(ineligible.getDrops().isEmpty());
+        }
+        assertTrue(particleCalls.isEmpty());
     }
 
     @Test
