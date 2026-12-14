@@ -2,10 +2,10 @@ package io.github.mccreeper1318.pheads;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.papermc.paper.event.block.BlockBreakBlockEvent;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
@@ -121,6 +121,28 @@ class PrizeHeadBlockListenerTest {
                 player(), false, EquipmentSlot.HAND);
         listener.onPlace(denied);
         assertFalse(data.has(PrizeHeadBlockListener.STORED_PRIZE));
+    }
+
+    @Test
+    void successfulPlacementPersistsAndNonPlayerBreakRestoresExistingDrop() {
+        ItemStack original = HeadItemFactory.createPrize(HeadType.PIG);
+        PersistentDataContainerMock data = new PersistentDataContainerMock();
+        AtomicInteger updates = new AtomicInteger();
+        Skull state = skull(Material.PLAYER_WALL_HEAD, data, updates);
+        Block block = block(state);
+        listener.onPlace(new BlockPlaceEvent(block, state, block, original,
+                player(), true, EquipmentSlot.OFF_HAND));
+        assertEquals(1, updates.get());
+        assertTrue(data.has(PrizeHeadBlockListener.STORED_PRIZE));
+
+        List<ItemStack> drops = new ArrayList<>(List.of(new ItemStack(Material.PLAYER_HEAD)));
+        listener.onBlockBreakBlock(new BlockBreakBlockEvent(block, block, drops));
+        assertEquals(1, drops.size());
+        assertPrizeEquals(original, drops.getFirst());
+
+        List<ItemStack> noDrops = new ArrayList<>();
+        listener.onBlockBreakBlock(new BlockBreakBlockEvent(block, block, noDrops));
+        assertTrue(noDrops.isEmpty());
     }
 
     @Test
