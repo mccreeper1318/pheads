@@ -263,6 +263,17 @@ The same pinned source was explicitly checked for the remaining Paper 26.3 appea
 
 These properties are still persistent visual states in Paper; PHeads simply does not fabricate variant textures when the pinned source does not provide them.
 
+## Issue #51: Cold Sulfur Cube evaluation (Paper 26.4)
+
+**Decision:** retain the existing canonical Sulfur Cube head for normal and Prize drops, including Cold. No additional head texture or mapping is introduced.
+
+- Mojang's [26.2 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-2) already depict a Blue Ice-equipped Sulfur Cube. The absorbed block is removable with shears or replaceable; it changes the cube's physical properties and is rendered inside the mob. The [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4#cold-sulfur-cube-archetype) introduce Cold as a special archetype for Blue Ice, with Fast Sliding behavior and a Frosted Ice trail. They do not identify a new independent mob skin. No live client comparison was performed.
+- The pinned [Paper 26.4 API](https://jd.papermc.io/paper/26.4/org/bukkit/entity/SulfurCube.html) exposes swallowed equipment via `getEquipped()` and the registry-backed `SulfurCube.Archetype.COLD` constant. The archetype constants describe behavior; the API does not expose an instance `getArchetype()` method in the audited source. See [SulfurCube.java](https://github.com/PaperMC/Paper/blob/994c6ed38d571ed2238e5cb434e61878ee2e6b0e/paper-api/src/main/java/org/bukkit/entity/SulfurCube.java).
+- Teak's Tweaks at commit `b011d726bac5e7cb5458828517dcc0a1dec1a02c`, file [more_mob_heads.json](https://github.com/teakivy/teaks-tweaks/blob/b011d726bac5e7cb5458828517dcc0a1dec1a02c/src/main/resources/data/more_mob_heads.json), still has the same pinned blob `33ad209c4498514c7bc2726aeb1a2643334de6f2` and only one `sulfur_cube` texture.
+- MC-datapack/Timo at commit `dea94477858b09cd617bda5e314a577415248fe5`, file [Main.java](https://github.com/MC-datapack/Timo/blob/dea94477858b09cd617bda5e314a577415248fe5/src/main/java/github/mcdatapack/minecraft/Main.java), blob `bd307dba74e8c0941be1acd3f348cbe857c1516f`, also lists only a generic Sulfur Cube reference. Searches for Cold/Blue Ice-specific heads did not establish a suitable pinned texture with acceptable usage terms; a packed-ice decorative head is not evidence of a Cold-specific head.
+
+The `sulfur-cube` normal and Prize chance keys, canonical profile, commands, and player-kill rules remain unchanged. The existing appearance resolver intentionally ignores swallowed equipment. Regression tests confirm that a Blue Ice-equipped cube, other equipped states and an ordinary cube use the same canonical profile for both normal and Prize Heads. Revisit separately if a suitably sourced distinct collectible appearance is identified.
+
 ## Adding another custom head
 
 Any future custom-textured `HeadType` or variant appearance must include all three pieces of provenance metadata in code:

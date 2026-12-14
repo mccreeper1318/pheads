@@ -9,6 +9,8 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.SulfurCube;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.Player;
@@ -38,6 +40,13 @@ class PaperApiCompatibilityTest {
         assertNotNull(ItemMeta.class.getMethod("setEnchantmentGlintOverride", Boolean.class));
         assertNotNull(World.class.getMethod("spawnParticle", Particle.class, Location.class,
                 int.class, double.class, double.class, double.class, double.class));
+    }
+
+    @Test
+    void coldSulfurCubeApiContractIsAvailable() throws NoSuchMethodException, NoSuchFieldException {
+        assertEquals(SulfurCube.Archetype.class,
+                SulfurCube.Archetype.class.getField("COLD").getType());
+        assertEquals(ItemStack.class, SulfurCube.class.getMethod("getEquipped").getReturnType());
     }
 
     @Test
