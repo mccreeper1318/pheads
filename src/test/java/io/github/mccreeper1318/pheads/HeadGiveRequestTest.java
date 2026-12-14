@@ -10,6 +10,18 @@ import org.junit.jupiter.api.Test;
 class HeadGiveRequestTest {
 
     @Test
+    void frostbiteResolvesInBothGivePaths() {
+        HeadGiveRequest normal = HeadGiveRequest.parse(new String[]{"give", "frostbite"});
+        HeadGiveRequest prize = HeadGiveRequest.parse(new String[]{"give", "trophy", "frostbite"});
+        assertEquals(HeadGiveRequest.Status.VALID, normal.status());
+        assertEquals(HeadGiveRequest.Status.VALID, prize.status());
+        assertEquals(HeadType.FROSTBITE, normal.headType());
+        assertEquals(HeadType.FROSTBITE, prize.headType());
+        assertFalse(normal.trophy());
+        assertTrue(prize.trophy());
+    }
+
+    @Test
     void parsesNormalHeadRequest() {
         HeadGiveRequest request =
                 HeadGiveRequest.parse(new String[] {"give", "pig"});

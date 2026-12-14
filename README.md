@@ -104,6 +104,15 @@ heads:
   zoglin: 2.5
   zombie-villager: 2.5
   zombified-piglin: 2.5
+  creaking: 2.5
+  happy-ghast: 2.5
+  copper-golem: 2.5
+  nautilus: 2.5
+  zombie-nautilus: 2.5
+  camel-husk: 2.5
+  parched: 2.5
+  sulfur-cube: 2.5
+  frostbite: 2.5
 
 player-heads:
   enabled: false
@@ -164,7 +173,7 @@ Both command permissions default to server operators. Supported mob-head names a
 
 ### Custom-textured mob heads
 
-The following 83 mobs drop a `PLAYER_HEAD` with a fixed Minecraft texture reference and a mob-specific display name:
+The following 84 mobs drop a `PLAYER_HEAD` with a fixed Minecraft texture reference and a mob-specific display name:
 
 - Pig
 - Cow
@@ -249,10 +258,11 @@ The following 83 mobs drop a `PLAYER_HEAD` with a fixed Minecraft texture refere
 - Camel Husk
 - Parched
 - Sulfur Cube
+- Frostbite
 
 The plugin does not call an external head API to create these items. It stores fixed profile/texture references that Minecraft resolves through `textures.minecraft.net`.
 
-The original custom mob-head profile data is adapted from Vanilla Tweaks' **More Mob Heads** data pack under the Vanilla Tweaks project terms. Newer Paper 26.3 mob texture references are sourced from the MIT-licensed Teak's Tweaks More Mob Heads implementation. Attribution is in [`credits.txt`](credits.txt), and the exact texture hash, source path, and pinned source blob for every custom head are documented in [`docs/HEAD_TEXTURE_SOURCES.md`](docs/HEAD_TEXTURE_SOURCES.md).
+The original custom mob-head profile data is adapted from Vanilla Tweaks' **More Mob Heads** data pack under the Vanilla Tweaks project terms. Newer Paper 26.3 mob texture references are sourced from the MIT-licensed Teak's Tweaks More Mob Heads implementation. The Paper 26.4 Frostbite texture reference is sourced from MC-datapack/Timo (BSD 3-Clause). Attribution is in [`credits.txt`](credits.txt), and the exact texture hash, source path, and pinned source blob for every custom head are documented in [`docs/HEAD_TEXTURE_SOURCES.md`](docs/HEAD_TEXTURE_SOURCES.md).
 
 Natural drops use the killed mob's matching persistent variant when the pinned texture source provides one. Variant-aware mobs currently include sheep, cats, wolves, frogs, axolotls, rabbits, horses, llamas and trader llamas, parrots, pandas, foxes, mooshrooms, cows, pigs, chickens, villagers, zombie villagers, goats, Copper Golems, and Zombie Nautiluses.
 

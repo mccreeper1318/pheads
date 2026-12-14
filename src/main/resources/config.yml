@@ -90,6 +90,7 @@ heads:
   camel-husk: 2.5
   parched: 2.5
   sulfur-cube: 2.5
+  frostbite: 2.5
 
 # Prize Heads roll before normal PHeads drops.
 # A successful Prize Head roll replaces the normal PHeads roll for that kill.
@@ -185,6 +186,7 @@ prize-heads:
     camel-husk: 0.10
     parched: 0.10
     sulfur-cube: 0.10
+    frostbite: 0.10
   particles:
     enabled: true
     type: END_ROD

@@ -177,12 +177,30 @@ class HeadTypeTest {
             assertTrue(
                     headType.textureSourcePath().startsWith("data/more_mob_heads/loot_table/entities/")
                             || headType.textureSourcePath()
-                                    .equals("src/main/resources/data/more_mob_heads.json"),
-                    headType + " should point to a pinned More Mob Heads source file");
+                                    .equals("src/main/resources/data/more_mob_heads.json")
+                            || (headType == HeadType.FROSTBITE
+                                    && headType.textureSourcePath().equals("src/main/java/github/mcdatapack/minecraft/Main.java")),
+                    headType + " should point to a pinned texture source file");
             assertTrue(
                     headType.textureSourceBlobSha().matches("[0-9a-f]{40}"),
                     headType + " should pin a source blob SHA");
         }
+    }
+
+    @Test
+    void frostbiteHasDistinctPinnedCustomHead() {
+        HeadType head = HeadType.from(EntityType.FROSTBITE);
+        assertEquals(HeadType.FROSTBITE, head);
+        assertEquals("frostbite", head.configKey());
+        assertEquals("Frostbite Head", head.displayName());
+        assertEquals(Material.PLAYER_HEAD, head.material());
+        assertTrue(head.customTextured());
+        assertFalse(head.requiredInConfig());
+        assertEquals(2.5D, head.defaultChance());
+        assertEquals("1adafe4302217749a85c29755804daa62c081f2ec73b2923ffe9cd16a8781240", head.textureHash());
+        assertEquals("src/main/java/github/mcdatapack/minecraft/Main.java", head.textureSourcePath());
+        assertEquals("bd307dba74e8c0941be1acd3f348cbe857c1516f", head.textureSourceBlobSha());
+        assertFalse(head == HeadType.from(EntityType.ZOMBIE));
     }
 
     @Test

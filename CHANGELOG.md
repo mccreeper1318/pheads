@@ -2,6 +2,10 @@
 
 ## 0.1.2
 
+### Added
+
+- Added configurable normal and Prize Heads for Frostbite with pinned texture provenance.
+
 ### Changed
 
 - Updated Gradle wrapper from 9.8.2 to 9.9.4.

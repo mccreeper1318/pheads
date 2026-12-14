@@ -32,6 +32,31 @@ class NewMobHeadConfigTest {
         assertEquals(2.5D, config.chanceFor(HeadType.CAMEL_HUSK));
         assertEquals(2.5D, config.chanceFor(HeadType.PARCHED));
         assertEquals(2.5D, config.chanceFor(HeadType.SULFUR_CUBE));
+        assertEquals(2.5D, config.chanceFor(HeadType.FROSTBITE));
+        assertEquals(0.0D, config.prizeChanceFor(HeadType.FROSTBITE));
+    }
+
+    @Test
+    void frostbiteDefaultsAndExplicitRatesRemainIndependent() throws Exception {
+        String prior = OLD_CONFIG + "\nprize-heads:\n  chances:\n    pig: 0.25\n";
+        HeadDropConfig priorConfig = HeadDropConfig.parse(prior);
+        assertEquals(2.5D, priorConfig.chanceFor(HeadType.FROSTBITE));
+        assertEquals(0.10D, priorConfig.prizeChanceFor(HeadType.FROSTBITE));
+        String configured = prior.replace("  ender-dragon: 100.0\n",
+                "  ender-dragon: 100.0\n  frostbite: 8.0\n")
+                + "    frostbite: 0.5\n";
+        HeadDropConfig config = HeadDropConfig.parse(configured);
+        assertEquals(8.0D, config.chanceFor(HeadType.FROSTBITE));
+        assertEquals(0.5D, config.prizeChanceFor(HeadType.FROSTBITE));
+        assertEquals(2.5D, config.chanceFor(HeadType.ZOMBIE));
+        assertEquals(0.25D, config.prizeChanceFor(HeadType.PIG));
+        try (var stream = getClass().getResourceAsStream("/config.yml")) {
+            org.junit.jupiter.api.Assertions.assertNotNull(stream);
+            HeadDropConfig bundled = HeadDropConfig.parse(new String(stream.readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(2.5D, bundled.chanceFor(HeadType.FROSTBITE));
+            assertEquals(0.10D, bundled.prizeChanceFor(HeadType.FROSTBITE));
+        }
     }
 
     @Test

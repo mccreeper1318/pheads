@@ -98,7 +98,8 @@ enum HeadType {
     ZOMBIE_NAUTILUS(EntityType.ZOMBIE_NAUTILUS, "zombie-nautilus", "Zombie Nautilus Shell", "eb6d16bcbc858320e4eecb818abf29af825bcf91fac7989aba5536ab8ba40c0f", "src/main/resources/data/more_mob_heads.json", "33ad209c4498514c7bc2726aeb1a2643334de6f2", 2.5D),
     CAMEL_HUSK(EntityType.CAMEL_HUSK, "camel-husk", "Camel Husk Head", "c7d43463d848941159430a232b4d5c17b3b842f866b54a33e748476e40874747", "src/main/resources/data/more_mob_heads.json", "33ad209c4498514c7bc2726aeb1a2643334de6f2", 2.5D),
     PARCHED(EntityType.PARCHED, "parched", "Parched Head", "24aeceff5f26dd8413c5c03547c234ac03108d187af0b9cd834a8ce12598591c", "src/main/resources/data/more_mob_heads.json", "33ad209c4498514c7bc2726aeb1a2643334de6f2", 2.5D),
-    SULFUR_CUBE(EntityType.SULFUR_CUBE, "sulfur-cube", "Sulfur Cube Head", "a5ca506bfc34b9a8d0bed0530e13651b28c2b01c35c41405a78dce9f7dbd7cdb", "src/main/resources/data/more_mob_heads.json", "33ad209c4498514c7bc2726aeb1a2643334de6f2", 2.5D);
+    SULFUR_CUBE(EntityType.SULFUR_CUBE, "sulfur-cube", "Sulfur Cube Head", "a5ca506bfc34b9a8d0bed0530e13651b28c2b01c35c41405a78dce9f7dbd7cdb", "src/main/resources/data/more_mob_heads.json", "33ad209c4498514c7bc2726aeb1a2643334de6f2", 2.5D),
+    FROSTBITE(EntityType.FROSTBITE, "frostbite", "Frostbite Head", "1adafe4302217749a85c29755804daa62c081f2ec73b2923ffe9cd16a8781240", "src/main/java/github/mcdatapack/minecraft/Main.java", "bd307dba74e8c0941be1acd3f348cbe857c1516f", 2.5D);
 
     private static final String TEXTURE_BASE_URL = "http://textures.minecraft.net/texture/";
     private static final Map<EntityType, HeadType> BY_ENTITY_TYPE = new EnumMap<>(EntityType.class);
