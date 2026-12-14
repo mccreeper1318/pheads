@@ -51,11 +51,10 @@ final class PrizeHeadBlockListener implements Listener {
         }
         var data = skull.getPersistentDataContainer();
         try {
-            if (placed.getType() == expected && HeadItemFactory.isPrize(placed)) {
-                // Store only the item represented by this block, even if placed
-                // from a stack. Raw NBT serialization retains profile/components.
+            if (placed.getType() == expected && HeadItemFactory.prizeType(placed) != null) {
+                // Store a single trophy's essential fields and optional raw item.
                 data.set(STORED_PRIZE, PersistentDataType.BYTE_ARRAY,
-                        placed.asOne().serializeAsBytes());
+                        PrizeHeadSnapshot.capture(placed));
             } else if (data.has(STORED_PRIZE)) {
                 // Never inherit a stale trophy record on an ordinary placement.
                 data.remove(STORED_PRIZE);
@@ -119,9 +118,7 @@ final class PrizeHeadBlockListener implements Listener {
             if (encoded == null || encoded.length == 0) {
                 return null;
             }
-            ItemStack stored = ItemStack.deserializeBytes(encoded);
-            return stored.getType() == expected && stored.getAmount() == 1
-                    && HeadItemFactory.isPrize(stored) ? stored : null;
+            return PrizeHeadSnapshot.restore(encoded, expected);
         } catch (RuntimeException exception) {
             // Keep the normal drop if saved data is invalid, rather than
             // preventing collection or guessing which trophy it once was.

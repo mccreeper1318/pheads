@@ -163,8 +163,24 @@ class PrizeHeadBlockListenerTest {
         Skull nativeSkull = skull(Material.CREEPER_HEAD, data, new AtomicInteger());
         assertNull(listener.readPrize(nativeSkull));
         data.set(PrizeHeadBlockListener.STORED_PRIZE, PersistentDataType.BYTE_ARRAY,
-                HeadItemFactory.createPrize(HeadType.PIG).serializeAsBytes());
+                PrizeHeadSnapshot.capture(HeadItemFactory.createPrize(HeadType.PIG)));
         assertNull(listener.readPrize(nativeSkull));
+    }
+
+    @Test
+    void explicitTrophyFieldsRestoreEvenWithoutRawItemSerialization() {
+        Sheep sheep = proxy(Sheep.class, (method, args) ->
+                method.equals("getColor") ? DyeColor.RED : null);
+        for (ItemStack original : List.of(HeadItemFactory.createPrize(HeadType.CREEPER),
+                HeadItemFactory.createPrize(HeadType.SHEEP, sheep))) {
+            var json = com.google.gson.JsonParser.parseString(
+                    new String(PrizeHeadSnapshot.capture(original),
+                            java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            json.remove("rawItem");
+            ItemStack restored = PrizeHeadSnapshot.restore(
+                    json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), original.getType());
+            assertPrizeEquals(original, restored);
+        }
     }
 
     private static void assertPrizeEquals(ItemStack original, ItemStack restored) {
