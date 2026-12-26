@@ -7,6 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class PHeadsPlugin extends JavaPlugin {
 
     private HeadDropListener headDropListener;
+    private PrizeHeadBlockListener prizeHeadBlockListener;
 
     @Override
     public void onEnable() {
@@ -21,9 +22,10 @@ public final class PHeadsPlugin extends JavaPlugin {
             return;
         }
 
-        headDropListener = new HeadDropListener(initialConfig);
+        headDropListener = new HeadDropListener(initialConfig, this::nextTick);
+        prizeHeadBlockListener = new PrizeHeadBlockListener(getLogger(), this::nextTick);
         getServer().getPluginManager().registerEvents(headDropListener, this);
-        getServer().getPluginManager().registerEvents(new PrizeHeadBlockListener(getLogger()), this);
+        getServer().getPluginManager().registerEvents(prizeHeadBlockListener, this);
 
         PluginCommand pheadsCommand = getCommand("pheads");
         if (pheadsCommand == null) {
@@ -33,6 +35,20 @@ public final class PHeadsPlugin extends JavaPlugin {
         PHeadsCommand commandHandler = new PHeadsCommand(this);
         pheadsCommand.setExecutor(commandHandler);
         pheadsCommand.setTabCompleter(commandHandler);
+    }
+
+    @Override
+    public void onDisable() {
+        if (prizeHeadBlockListener != null) {
+            prizeHeadBlockListener.flushPending();
+        }
+        if (headDropListener != null) {
+            headDropListener.clearPendingEffects();
+        }
+    }
+
+    private void nextTick(Runnable task) {
+        getServer().getScheduler().runTask(this, task);
     }
 
     boolean reloadHeadDropConfig() {

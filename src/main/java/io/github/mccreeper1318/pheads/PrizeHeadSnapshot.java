@@ -56,7 +56,9 @@ record PrizeHeadSnapshot(
         }
         String raw = null;
         try {
-            raw = Base64.getEncoder().encodeToString(item.asOne().serializeAsBytes());
+            ItemStack single = item.asOne();
+            HeadDropListener.clearToken(single);
+            raw = Base64.getEncoder().encodeToString(single.serializeAsBytes());
         } catch (RuntimeException ignored) {
             // Essential trophy fields can still be stored independently.
         }
@@ -107,13 +109,14 @@ record PrizeHeadSnapshot(
                     profile = Bukkit.createProfile(id);
                 }
                 var textures = profile.getTextures();
-                if (!Objects.equals(url, textures.getSkin()) || textures.getSkinModel() != model) {
+                if (!sameTexture(url, textures.getSkin()) || textures.getSkinModel() != model) {
                     textures.setSkin(url, model);
                     profile.setTextures(textures);
                 }
                 skull.setPlayerProfile(profile);
             }
         });
+        HeadDropListener.clearToken(restored);
         return restored;
     }
 
@@ -128,6 +131,12 @@ record PrizeHeadSnapshot(
         } catch (RuntimeException ignored) {
             return null;
         }
+    }
+
+    // URL.equals can perform DNS resolution; compare the stored URL text instead.
+    static boolean sameTexture(URL first, URL second) {
+        return Objects.equals(first == null ? null : first.toExternalForm(),
+                second == null ? null : second.toExternalForm());
     }
 
     private static URL textureUrl(String value) {

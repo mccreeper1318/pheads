@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: MockBukkit/MockBukkit
-          ref: 0be79e60abe7aff020ddda097034a3119e835ad2
+          ref: cb6613273063bbcde78e5773d5d897b03bf79031
           path: test-dependencies/mockbukkit
           persist-credentials: false
 
@@ -36,7 +36,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run tests
-        run: ./gradlew test --no-daemon
+        run: ./gradlew test --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta
 
       - name: Verify release build versions
         run: ./.github/scripts/test-build-version.sh
@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: MockBukkit/MockBukkit
-          ref: 0be79e60abe7aff020ddda097034a3119e835ad2
+          ref: cb6613273063bbcde78e5773d5d897b03bf79031
           path: test-dependencies/mockbukkit
           persist-credentials: false
 
@@ -67,7 +67,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build plugin
-        run: ./gradlew build --no-daemon
+        run: ./gradlew build --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta
 
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v7

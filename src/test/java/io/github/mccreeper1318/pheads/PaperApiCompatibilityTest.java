@@ -4,6 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
+import io.papermc.paper.event.block.BlockBreakBlockEvent;
+import io.papermc.paper.persistence.PersistentDataKey;
+import io.papermc.paper.persistence.PersistentDataContainerView;
+import org.bukkit.block.Skull;
+import org.bukkit.block.BlockState;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -40,6 +48,22 @@ class PaperApiCompatibilityTest {
         assertNotNull(ItemMeta.class.getMethod("setEnchantmentGlintOverride", Boolean.class));
         assertNotNull(World.class.getMethod("spawnParticle", Particle.class, Location.class,
                 int.class, double.class, double.class, double.class, double.class));
+        assertNotNull(World.class.getMethod("spawnParticle", Particle.class, Location.class,
+                int.class, double.class, double.class, double.class, double.class, Object.class, boolean.class));
+    }
+
+    @Test
+    void typedPersistentDataAndPlacedSkullContractsAreAvailable() throws NoSuchMethodException {
+        assertNotNull(PersistentDataContainer.class.getMethod("set", PersistentDataKey.class, Object.class));
+        assertNotNull(PersistentDataContainer.class.getMethod("remove", PersistentDataKey.class));
+        assertNotNull(PersistentDataContainerView.class.getMethod("get", PersistentDataKey.class));
+        assertEquals(PlayerProfile.class, Skull.class.getMethod("getPlayerProfile").getReturnType());
+        assertNotNull(Skull.class.getMethod("customName"));
+        assertEquals(BlockState.class, BlockDropItemEvent.class.getMethod("getBlockState").getReturnType());
+        assertNotNull(BlockBreakBlockEvent.class.getMethod("getDrops"));
+        assertNotNull(ItemSpawnEvent.class.getMethod("isCancelled"));
+        assertNotNull(ItemStack.class.getMethod("serializeAsBytes"));
+        assertNotNull(ItemStack.class.getMethod("deserializeBytes", byte[].class));
     }
 
     @Test

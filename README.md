@@ -6,7 +6,7 @@ PHeads only rolls its configured head drops when the killed mob or player is cre
 
 ## Requirements
 
-- Paper 26.4 (development targets build 64-alpha; use 0.1.1 for Paper 26.3)
+- Paper 26.4 or newer (Beta 1 targets Paper 26.4.1 build 90-beta; live verification focuses on 26.4.1). Use 0.1.1 for Paper 26.3.
 - Java 25
 
 ## Installation
@@ -137,9 +137,9 @@ prize-heads:
     count: 20
 ```
 
-Prize Heads use a gold trophy name, rarity lore, an item glint override, and persistent `pheads:special_head`, `pheads:mob`, and `pheads:tier` metadata. Minecraft's skull renderer may not display the enchantment glint even with the correct item metadata ([MC-69683](https://bugs.mojang.com/browse/MC-69683)). Dropped Prize Head items have a glowing outline as a visual fallback. Eligible natural Prize Head drops produce a one-time configured particle burst, with forced delivery to improve visibility; cancelled deaths and removed drops do not trigger it. Giving or tossing a trophy does not trigger the death burst, and placed heads do not continuously emit particles. Prize Heads do not grant gameplay powers.
+Prize Heads use a gold trophy name, rarity lore, an item glint override, and persistent `pheads:special_head`, `pheads:mob`, and `pheads:tier` metadata. Minecraft's skull renderer may not display the enchantment glint even with the correct item metadata ([MC-69683](https://bugs.mojang.com/browse/MC-69683)). Dropped Prize Head items have a glowing outline as a visual fallback. Eligible natural Prize Head drops produce a one-time configured particle burst after their item spawn succeeds, with forced delivery to improve visibility. Cancelled deaths, cancelled or removed item spawns, and items replaced before confirmation do not trigger it. Giving or tossing a trophy does not trigger the death burst, and placed heads do not continuously emit particles. Prize Heads do not grant gameplay powers.
 
-When a Prize Head is placed in 0.1.2 or later, its original item data is stored on the skull block. Breaking the skull normally restores its name, lore, glint override, original texture, and trophy identity into the existing drop. The saved data lives with the block across chunk unloading and server restarts. Heads that already lost their identity before this update cannot be recovered automatically. Explosion drops and other removal paths without an identifiable per-block drop may still lose trophy metadata; the plugin does not create extra items or override vanilla drop rules.
+When a Prize Head is placed in 0.1.2 or later, its original item data is stored on the final skull block entity after Paper commits the placement. A same-tick eligible break can use the pending placement data without creating an extra drop. Breaking the skull normally restores its name, lore, glint override, original texture, and trophy identity into the existing drop. The saved data lives with the block across chunk unloading and server restarts. Heads that already lost their identity before this update cannot be recovered automatically. Explosion drops and other removal paths without an identifiable per-block drop may still lose trophy metadata; the plugin does not create extra items or override vanilla drop rules.
 
 PHeads adds configured drops without removing or replacing vanilla drops.
 
@@ -266,7 +266,7 @@ The original custom mob-head profile data is adapted from Vanilla Tweaks' **More
 
 Natural drops use the killed mob's matching persistent variant when the pinned texture source provides one. Variant-aware mobs currently include sheep, cats, wolves, frogs, axolotls, rabbits, horses, llamas and trader llamas, parrots, pandas, foxes, mooshrooms, cows, pigs, chickens, villagers, zombie villagers, goats, Copper Golems, and Zombie Nautiluses.
 
-Variant selection intentionally ignores temporary states such as wolf anger, bee nectar/anger, strider cold state, and Vex charging. Cow, pig, and chicken natural drops distinguish cold, temperate, and warm appearances. Copper Golems distinguish visible weathering but not behavioral state. Salmon size, Snow Golem derp state, Bogged shearing, goat horn presence, Shulker colors, Tropical Fish combinations, villager biome types, and horse markings remain intentionally unsupported because the pinned source does not provide complete distinct head sets for them. Sulfur Cube archetypes, including Cold (Blue Ice absorbed), intentionally share one canonical sourced head: absorbed blocks are reversible equipment states, not separate mob appearances with pinned head textures. Name-driven Easter eggs such as `jeb_` sheep and Toast rabbits are not treated as normal entity variants.
+Only known vanilla registry variants select sourced appearances; custom or unknown registry variants fall back to the canonical head. Variant selection intentionally ignores temporary states such as wolf anger, bee nectar/anger, strider cold state, and Vex charging. Cow, pig, and chicken natural drops distinguish cold, temperate, and warm appearances. Copper Golems distinguish visible weathering but not behavioral state. Salmon size, Snow Golem derp state, Bogged shearing, goat horn presence, Shulker colors, Tropical Fish combinations, villager biome types, and horse markings remain intentionally unsupported because the pinned source does not provide complete distinct head sets for them. Sulfur Cube archetypes, including Cold (Blue Ice absorbed), intentionally share one canonical sourced head: absorbed blocks are reversible equipment states, not separate mob appearances with pinned head textures. Name-driven Easter eggs such as `jeb_` sheep and Toast rabbits are not treated as normal entity variants.
 
 The operator command `/ph give <mob-head>` continues to give the canonical/default appearance for that mob.
 
@@ -276,11 +276,11 @@ Player heads use the killed player's profile so the dropped head keeps that play
 
 The project uses Java 25 and the included Gradle 9.9.4 wrapper.
 
-Until MockBukkit publishes a compatible 26.4 artifact, builds use its upstream 26.4 source at a pinned revision (Paper API build 64-alpha). Before the first build, run these commands from the project root (Git and Java 25 required):
+Until MockBukkit publishes a compatible 26.4 artifact, builds use its upstream 26.4 source at a pinned revision targeting 26.4.1. Pass the exact beta API version as a Gradle project property so both pHeads and the included MockBukkit build compile against the same API. Before the first build, run these commands from the project root (Git and Java 25 required):
 
 ```bash
 git clone https://github.com/MockBukkit/MockBukkit.git test-dependencies/mockbukkit
-git -C test-dependencies/mockbukkit checkout --detach 0be79e60abe7aff020ddda097034a3119e835ad2
+git -C test-dependencies/mockbukkit checkout --detach cb6613273063bbcde78e5773d5d897b03bf79031
 ```
 
 CI checks out the same revision automatically. MockBukkit is test-only and is not bundled in the plugin JAR. The source checkout will be replaced with the published 26.4 dependency once available; the stable release will pin a stable Paper API build.
@@ -288,13 +288,13 @@ CI checks out the same revision automatically. MockBukkit is test-only and is no
 Linux/macOS:
 
 ```bash
-./gradlew clean build
+./gradlew clean build -Ppaper.api.full-version=26.4.1.build.90-beta
 ```
 
 Windows:
 
 ```bat
-gradlew.bat clean build
+gradlew.bat clean build -Ppaper.api.full-version=26.4.1.build.90-beta
 ```
 
 The plugin JAR is created in `build/libs/`.

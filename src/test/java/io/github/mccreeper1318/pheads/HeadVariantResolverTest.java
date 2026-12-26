@@ -18,9 +18,22 @@ import org.bukkit.entity.Panda;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.ZombieNautilus;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.MockBukkit;
 
 class HeadVariantResolverTest {
+
+    @BeforeEach
+    void setUp() {
+        MockBukkit.mock();
+    }
+
+    @AfterEach
+    void tearDown() {
+        MockBukkit.unmock();
+    }
 
     @Test
     void singlePropertyVariantResolvesFromKilledEntity() {
@@ -44,6 +57,18 @@ class HeadVariantResolverTest {
 
         assertEquals("tabby", appearance.key());
         assertEquals("Tabby Cat Head", appearance.displayName());
+    }
+
+    @Test
+    void customNamespaceAndUnknownRegistryVariantsUseCanonicalHeads() {
+        for (NamespacedKey key : java.util.List.of(
+                new NamespacedKey("datapack", "tabby"), NamespacedKey.minecraft("unknown"))) {
+            Cat.Type type = proxy(Cat.Type.class, Map.of("getKey", key));
+            Cat cat = proxy(Cat.class, Map.of("getCatType", type));
+            assertNull(HeadVariantResolver.resolve(cat, HeadType.CAT));
+        }
+        var unkeyed = proxy(Cat.Type.class, Map.of());
+        assertNull(HeadVariantResolver.resolve(proxy(Cat.class, Map.of("getCatType", unkeyed)), HeadType.CAT));
     }
 
     @Test
