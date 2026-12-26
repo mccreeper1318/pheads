@@ -62,6 +62,21 @@ class PrizeHeadItemFactoryTest {
         assertFalse(HeadItemFactory.isPrize(new ItemStack(Material.STONE)));
     }
 
+    @Test
+    void originalUntypedMarkersRemainReadableByTypedPrizeIdentity() {
+        for (HeadType type : new HeadType[]{HeadType.CREEPER, HeadType.PIG}) {
+            ItemStack old = HeadItemFactory.create(type);
+            old.editMeta(meta -> {
+                var data = meta.getPersistentDataContainer();
+                data.set(NamespacedKey.fromString("pheads:special_head"), PersistentDataType.BYTE, (byte) 1);
+                data.set(NamespacedKey.fromString("pheads:mob"), PersistentDataType.STRING, type.configKey());
+                data.set(NamespacedKey.fromString("pheads:tier"), PersistentDataType.STRING, "prize");
+            });
+            assertTrue(HeadItemFactory.isPrize(old));
+            assertEquals(type, HeadItemFactory.prizeType(old));
+        }
+    }
+
     private static void assertPrizeMetadata(ItemStack item, String mobKey) {
         var data = item.getItemMeta().getPersistentDataContainer();
         assertEquals(

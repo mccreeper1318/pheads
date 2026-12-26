@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: MockBukkit/MockBukkit
-          ref: 0be79e60abe7aff020ddda097034a3119e835ad2
+          ref: cb6613273063bbcde78e5773d5d897b03bf79031
           path: test-dependencies/mockbukkit
           persist-credentials: false
 
@@ -68,7 +68,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          PROJECT_VERSION="$(./gradlew -q properties --no-daemon | sed -n 's/^version: //p' | head -n 1)"
+          PROJECT_VERSION="$(./gradlew -q properties --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta | sed -n 's/^version: //p' | head -n 1)"
           RELEASE_BASE_VERSION="${TAG%%-*}"
           if [[ "$PROJECT_VERSION" != "$RELEASE_BASE_VERSION" ]]; then
             echo "Release tag $TAG has base version $RELEASE_BASE_VERSION, but the project version is $PROJECT_VERSION"
@@ -78,7 +78,7 @@ jobs:
       - name: Build release JAR
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: ./gradlew clean build --no-daemon -PreleaseVersion="$TAG"
+        run: ./gradlew clean build --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta -PreleaseVersion="$TAG"
 
       - name: Verify embedded plugin version
         env:

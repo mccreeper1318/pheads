@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_VERSION="$(./gradlew -q properties --no-daemon | sed -n 's/^version: //p' | head -n 1)"
+BASE_VERSION="$(./gradlew -q properties --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta | sed -n 's/^version: //p' | head -n 1)"
 VERSIONS=(
   "$BASE_VERSION-alpha.1"
   "$BASE_VERSION-beta.1"
@@ -10,7 +10,7 @@ VERSIONS=(
 )
 
 for release_version in "${VERSIONS[@]}"; do
-  ./gradlew clean jar --no-daemon -PreleaseVersion="$release_version" >/dev/null
+  ./gradlew clean jar --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta -PreleaseVersion="$release_version" >/dev/null
 
   jar_path="build/libs/pheads-$release_version.jar"
   if [[ ! -f "$jar_path" ]]; then

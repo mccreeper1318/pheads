@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import org.bukkit.Keyed;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Chicken;
@@ -159,9 +160,15 @@ final class HeadVariantResolver {
         return value.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
-    @SuppressWarnings("deprecation")
     private static String keyedKey(Keyed value) {
-        return value.getKey().getKey();
+        if (value == null) {
+            return null;
+        }
+        // The catalog contains vanilla appearances only. A datapack variant
+        // such as custom:tabby must never resolve to minecraft:tabby.
+        NamespacedKey key = value.getKey();
+        return key != null && NamespacedKey.MINECRAFT.equals(key.getNamespace())
+                ? key.getKey() : null;
     }
 
     private static String keyedKeyOrNone(Keyed value) {

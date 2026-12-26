@@ -1,15 +1,16 @@
 package io.github.mccreeper1318.pheads;
 
+import io.papermc.paper.persistence.PersistentDataKey;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
+import org.bukkit.Material;
+import net.kyori.adventure.key.Key;
 import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -18,9 +19,9 @@ import org.bukkit.profile.PlayerTextures;
 
 final class HeadItemFactory {
 
-    private static final NamespacedKey SPECIAL_HEAD_KEY = requireKey("pheads:special_head");
-    private static final NamespacedKey MOB_KEY = requireKey("pheads:mob");
-    private static final NamespacedKey TIER_KEY = requireKey("pheads:tier");
+    private static final PersistentDataKey<Byte> SPECIAL_HEAD_KEY = PersistentDataKey.of(Key.key("pheads:special_head"), PersistentDataType.BYTE);
+    private static final PersistentDataKey<String> MOB_KEY = PersistentDataKey.of(Key.key("pheads:mob"), PersistentDataType.STRING);
+    private static final PersistentDataKey<String> TIER_KEY = PersistentDataKey.of(Key.key("pheads:tier"), PersistentDataType.STRING);
 
     private HeadItemFactory() {}
 
@@ -76,13 +77,17 @@ final class HeadItemFactory {
                         .getBytes(StandardCharsets.UTF_8));
     }
 
+    static boolean isHeadMaterial(Material material) {
+        return switch (material) {
+            case PLAYER_HEAD, CREEPER_HEAD, ZOMBIE_HEAD, SKELETON_SKULL,
+                    WITHER_SKELETON_SKULL, PIGLIN_HEAD, DRAGON_HEAD -> true;
+            default -> false;
+        };
+    }
+
     static boolean isPrize(ItemStack item) {
         // Avoid inspecting metadata for unrelated dropped items.
-        if (switch (item.getType()) {
-            case PLAYER_HEAD, CREEPER_HEAD, ZOMBIE_HEAD, SKELETON_SKULL,
-                    WITHER_SKELETON_SKULL, PIGLIN_HEAD, DRAGON_HEAD -> false;
-            default -> true;
-        }) {
+        if (!isHeadMaterial(item.getType())) {
             return false;
         }
         var meta = item.getItemMeta();
@@ -90,9 +95,9 @@ final class HeadItemFactory {
             return false;
         }
         var data = meta.getPersistentDataContainer();
-        return Byte.valueOf((byte) 1).equals(data.get(SPECIAL_HEAD_KEY, PersistentDataType.BYTE))
-                && "prize".equals(data.get(TIER_KEY, PersistentDataType.STRING))
-                && data.has(MOB_KEY, PersistentDataType.STRING);
+        return Byte.valueOf((byte) 1).equals(data.get(SPECIAL_HEAD_KEY))
+                && "prize".equals(data.get(TIER_KEY))
+                && data.has(MOB_KEY);
     }
 
     static HeadType prizeType(ItemStack item) {
@@ -100,7 +105,7 @@ final class HeadItemFactory {
             return null;
         }
         String key = item.getItemMeta().getPersistentDataContainer()
-                .get(MOB_KEY, PersistentDataType.STRING);
+                .get(MOB_KEY);
         for (HeadType type : HeadType.values()) {
             if (type.configKey().equals(key) && type.material() == item.getType()) {
                 return type;
@@ -125,16 +130,10 @@ final class HeadItemFactory {
             itemMeta.setEnchantmentGlintOverride(true);
 
             var persistentData = itemMeta.getPersistentDataContainer();
-            persistentData.set(SPECIAL_HEAD_KEY, PersistentDataType.BYTE, (byte) 1);
-            persistentData.set(MOB_KEY, PersistentDataType.STRING, presentation.mobKey());
-            persistentData.set(TIER_KEY, PersistentDataType.STRING, presentation.tier());
+            persistentData.set(SPECIAL_HEAD_KEY, (byte) 1);
+            persistentData.set(MOB_KEY, presentation.mobKey());
+            persistentData.set(TIER_KEY, presentation.tier());
         });
-    }
-
-    private static NamespacedKey requireKey(String value) {
-        return Objects.requireNonNull(
-                NamespacedKey.fromString(value),
-                "Invalid namespaced key: " + value);
     }
 
     private static ItemStack createCustom(

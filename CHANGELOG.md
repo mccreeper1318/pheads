@@ -10,15 +10,18 @@
 
 - Updated Gradle wrapper from 9.8.2 to 9.9.4.
 - Updated MockBukkit for Paper 26.3 from 4.118.0 to 4.130.0.
-- Updated the Paper API target and plugin metadata to 26.4 (build 64-alpha for development).
-- Aligned the test suite with a pinned upstream MockBukkit 26.4 source build.
+- Updated the Paper API target to 26.4.1 build 90-beta; retained the 26.4 minimum API declaration.
+- Updated the pinned upstream MockBukkit 26.4 source build and aligned production/test compilation on the exact beta API.
+- Adopted typed Prize Head metadata keys without changing saved item or block data.
+- Hardened registry-backed mob variant matching against custom namespaces.
 - Audited the Cold Sulfur Cube archetype and retained the canonical Sulfur Cube head for all absorbed-block states.
 
 ### Fixed
 
 - Improved Prize Head drop particle visibility and skipped effects for cancelled or removed drops.
 - Added a glowing dropped-item outline for Prize Heads where vanilla skull glint is not rendered.
-- Preserved Prize Head name, lore, glint, texture and identity across normal placement and breaking.
+- Preserved Prize Head name, lore, glint, texture and identity across normal placement and breaking, including Paper’s deferred skull block-entity commit and same-tick legitimate drops.
+- Waited for successful natural Prize Head item spawns before emitting particles, skipping cancelled, removed or replaced spawns.
 
 ## 0.1.1
 

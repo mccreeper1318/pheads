@@ -47,6 +47,18 @@ class HeadVariantResolverTest {
     }
 
     @Test
+    void customNamespaceAndUnknownRegistryVariantsUseCanonicalHeads() {
+        for (NamespacedKey key : java.util.List.of(
+                new NamespacedKey("datapack", "tabby"), NamespacedKey.minecraft("unknown"))) {
+            Cat.Type type = proxy(Cat.Type.class, Map.of("getKey", key));
+            Cat cat = proxy(Cat.class, Map.of("getCatType", type));
+            assertNull(HeadVariantResolver.resolve(cat, HeadType.CAT));
+        }
+        var unkeyed = proxy(Cat.Type.class, Map.of());
+        assertNull(HeadVariantResolver.resolve(proxy(Cat.class, Map.of("getCatType", unkeyed)), HeadType.CAT));
+    }
+
+    @Test
     void recessivePandaRequiresMatchingHiddenGene() {
         assertEquals(
                 "brown",

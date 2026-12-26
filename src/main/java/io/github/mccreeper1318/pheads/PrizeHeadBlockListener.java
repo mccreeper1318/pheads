@@ -1,20 +1,30 @@
 package io.github.mccreeper1318.pheads;
 
 import io.papermc.paper.event.block.BlockBreakBlockEvent;
+import io.papermc.paper.persistence.PersistentDataKey;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Skull;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
@@ -23,11 +33,15 @@ import org.bukkit.persistence.PersistentDataType;
  */
 final class PrizeHeadBlockListener implements Listener {
 
-    static final NamespacedKey STORED_PRIZE = new NamespacedKey("pheads", "placed_prize");
+    static final PersistentDataKey<byte[]> STORED_PRIZE =
+            PersistentDataKey.of(Key.key("pheads:placed_prize"), PersistentDataType.BYTE_ARRAY);
     private final Logger logger;
+    private final Consumer<Runnable> nextTick;
+    private final Map<BlockKey, PendingPlacement> pending = new HashMap<>();
 
-    PrizeHeadBlockListener(Logger logger) {
+    PrizeHeadBlockListener(Logger logger, Consumer<Runnable> nextTick) {
         this.logger = logger;
+        this.nextTick = nextTick;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -35,12 +49,140 @@ final class PrizeHeadBlockListener implements Listener {
         if (event.isCancelled() || !event.canBuild()) {
             return;
         }
-        // Do not snapshot arbitrary tile entities for unrelated placements.
-        if (itemMaterial(event.getBlockPlaced().getType()) == null) {
+        Block block = event.getBlockPlaced();
+        BlockKey key = BlockKey.of(block);
+        // A newer accepted placement invalidates any older pending write at this location.
+        pending.remove(key);
+        Material expected = itemMaterial(block.getType());
+        ItemStack placed = event.getItemInHand();
+        if (expected == null || placed.getType() != expected || HeadItemFactory.prizeType(placed) == null) {
             return;
         }
-        if (event.getBlockPlaced().getState() instanceof Skull skull) {
-            storePlacedPrize(skull, event.getItemInHand());
+
+        // Paper installs the captured tile entity only AFTER BlockPlaceEvent returns.
+        // Never read/update the placed tile here. Capture the item while we still have it.
+        ItemStack single = placed.asOne();
+        HeadDropListener.clearToken(single);
+        PendingPlacement placement = new PendingPlacement(block, block.getType(), single, event);
+        pending.put(key, placement);
+        nextTick.accept(() -> commitPlacement(key, placement));
+    }
+
+    private void commitPlacement(BlockKey key, PendingPlacement placement) {
+        if (!pending.remove(key, placement) || placement.broken() || !placement.accepted()) {
+            return;
+        }
+        Block block = placement.block;
+        if (!block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)
+                || block.getType() != placement.blockMaterial) {
+            return;
+        }
+        try {
+            if (block.getState() instanceof Skull skull && placement.matches(skull)) {
+                storePlacedPrize(skull, placement.item);
+            }
+        } catch (RuntimeException exception) {
+            logger.log(Level.WARNING, "Could not access the final placed Prize Head skull.", exception);
+        }
+    }
+
+    // A break before the deferred write must not leave a stale scheduled write.
+    // Keep the pending item only until the existing drop event can use it.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        if (event.isCancelled()) {
+            return;
+        }
+        BlockKey key = BlockKey.of(event.getBlock());
+        PendingPlacement placement = pending.get(key);
+        if (placement != null) {
+            placement.breakEvent = event;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChunkUnload(ChunkUnloadEvent event) {
+        var chunk = event.getChunk();
+        // Flush while the chunk is still available, rather than loading it on the next tick.
+        for (var entry : List.copyOf(pending.entrySet())) {
+            BlockKey key = entry.getKey();
+            if (key.worldId().equals(chunk.getWorld().getUID())
+                    && (key.x() >> 4) == chunk.getX() && (key.z() >> 4) == chunk.getZ()) {
+                commitPlacement(key, entry.getValue());
+            }
+        }
+    }
+
+    void flushPending() {
+        for (var entry : List.copyOf(pending.entrySet())) {
+            commitPlacement(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private ItemStack takePendingOrRead(Block block, BlockState state) {
+        PendingPlacement placement = pending.remove(BlockKey.of(block));
+        if (placement != null && placement.accepted() && placement.canRestoreDrop()
+                && state instanceof Skull skull) {
+            try {
+                if (placement.matches(skull)) {
+                    return placement.item;
+                }
+            } catch (RuntimeException exception) {
+                logger.log(Level.WARNING, "Could not match the pending Prize Head skull.", exception);
+            }
+        }
+        return readPrize(state);
+    }
+
+    private record BlockKey(UUID worldId, int x, int y, int z) {
+        static BlockKey of(Block block) {
+            return new BlockKey(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
+        }
+    }
+
+    private static final class PendingPlacement {
+        private final Block block;
+        private final Material blockMaterial;
+        private final ItemStack item;
+        private final BlockPlaceEvent event;
+        private BlockBreakEvent breakEvent;
+
+        private PendingPlacement(Block block, Material blockMaterial, ItemStack item, BlockPlaceEvent event) {
+            this.block = block;
+            this.blockMaterial = blockMaterial;
+            this.item = item;
+            this.event = event;
+        }
+
+        private boolean accepted() {
+            return !event.isCancelled() && event.canBuild();
+        }
+
+        private boolean broken() {
+            return breakEvent != null && !breakEvent.isCancelled();
+        }
+
+        private boolean canRestoreDrop() {
+            return !broken() || breakEvent.isDropItems();
+        }
+
+        @SuppressWarnings("deprecation") // compare the existing Paper profile contract, without resolving online
+        private boolean matches(Skull skull) {
+            // The final placed tile carries the item's custom name. A different name,
+            // material, or profile indicates a replacement; fail closed.
+            if (skull.getType() != blockMaterial
+                    || !Objects.equals(skull.customName(), item.getItemMeta().displayName())) {
+                return false;
+            }
+            if (item.getType() != Material.PLAYER_HEAD) {
+                return true;
+            }
+            var expected = ((SkullMeta) item.getItemMeta()).getPlayerProfile();
+            var actual = skull.getPlayerProfile();
+            return expected != null && actual != null
+                    && Objects.equals(expected.getId(), actual.getId())
+                    && PrizeHeadSnapshot.sameTexture(expected.getTextures().getSkin(), actual.getTextures().getSkin())
+                    && expected.getTextures().getSkinModel() == actual.getTextures().getSkinModel();
         }
     }
 
@@ -53,7 +195,7 @@ final class PrizeHeadBlockListener implements Listener {
         try {
             if (placed.getType() == expected && HeadItemFactory.prizeType(placed) != null) {
                 // Store a single trophy's essential fields and optional raw item.
-                data.set(STORED_PRIZE, PersistentDataType.BYTE_ARRAY,
+                data.set(STORED_PRIZE,
                         PrizeHeadSnapshot.capture(placed));
             } else if (data.has(STORED_PRIZE)) {
                 // Never inherit a stale trophy record on an ordinary placement.
@@ -74,7 +216,10 @@ final class PrizeHeadBlockListener implements Listener {
         if (event.isCancelled()) {
             return;
         }
-        ItemStack stored = readPrize(event.getBlockState());
+        if (itemMaterial(event.getBlockState().getType()) == null) {
+            return;
+        }
+        ItemStack stored = takePendingOrRead(event.getBlock(), event.getBlockState());
         if (stored == null) {
             return;
         }
@@ -94,7 +239,7 @@ final class PrizeHeadBlockListener implements Listener {
         if (itemMaterial(event.getBlock().getType()) == null) {
             return;
         }
-        ItemStack stored = readPrize(event.getBlock().getState());
+        ItemStack stored = takePendingOrRead(event.getBlock(), event.getBlock().getState());
         if (stored == null) {
             return;
         }
@@ -114,7 +259,7 @@ final class PrizeHeadBlockListener implements Listener {
         }
         try {
             byte[] encoded = skull.getPersistentDataContainer()
-                    .get(STORED_PRIZE, PersistentDataType.BYTE_ARRAY);
+                    .get(STORED_PRIZE);
             if (encoded == null || encoded.length == 0) {
                 return null;
             }

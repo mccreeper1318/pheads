@@ -3,12 +3,14 @@ package io.github.mccreeper1318.pheads;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -42,6 +44,13 @@ class PrizeHeadEffectsTest {
             """;
 
     private final List<Object[]> particleCalls = new ArrayList<>();
+    private final List<Runnable> scheduled = new ArrayList<>();
+
+    private void tick() {
+        var tasks = List.copyOf(scheduled);
+        scheduled.clear();
+        tasks.forEach(Runnable::run);
+    }
 
     @BeforeEach
     void setUp() {
@@ -65,7 +74,7 @@ class PrizeHeadEffectsTest {
                     count: %s
                 """.formatted(prizeChance, enabled, count));
         return new HeadDropListener(config, new KillAttributionTracker(),
-                new HeadDropRoller(() -> roll));
+                new HeadDropRoller(() -> roll), scheduled::add);
     }
 
     private EntityDeathEvent death(boolean playerAttributed) {
@@ -112,7 +121,7 @@ class PrizeHeadEffectsTest {
                         enabled: false
                     """.formatted(prize ? 100.0 : 0.0));
             HeadDropListener listener = new HeadDropListener(config, new KillAttributionTracker(),
-                    new HeadDropRoller(() -> 0.0));
+                    new HeadDropRoller(() -> 0.0), scheduled::add);
             EntityDeathEvent killed = death(true, EntityType.FROSTBITE);
             listener.onEntityDeath(killed);
             listener.onPrizeDeathFinalized(killed);
@@ -132,7 +141,7 @@ class PrizeHeadEffectsTest {
     }
 
     @Test
-    void eligiblePrizeEmitsOneForcedConfiguredBurstAtFinalDeath() throws Exception {
+    void eligiblePrizeEmitsOneForcedConfiguredBurstAfterSuccessfulSpawn() throws Exception {
         HeadDropListener listener = listener(100.0, true, 20, 0.0);
         EntityDeathEvent event = death(true);
         listener.onEntityDeath(event);
@@ -141,6 +150,20 @@ class PrizeHeadEffectsTest {
         assertTrue(HeadItemFactory.isPrize(event.getDrops().getFirst()));
         listener.onPrizeDeathFinalized(event);
         listener.onPrizeDeathFinalized(event);
+        assertTrue(particleCalls.isEmpty());
+        // Paper copies the stack from the death list for the item entity.
+        ItemStack marked = event.getDrops().getFirst().clone();
+        Spawn spawned = spawn(marked, event.getEntity().getWorld());
+        ItemStack ordinaryTrophy = HeadItemFactory.createPrize(HeadType.CREEPER);
+        listener.onPrizeItemSpawn(spawn(ordinaryTrophy, event.getEntity().getWorld()).event());
+        listener.onPrizeItemSpawn(spawned.event());
+        assertTrue(spawned.glowing().get());
+        assertTrue(spawned.stack().get().isSimilar(ordinaryTrophy));
+        assertNull(spawned.stack().get().getItemMeta().getPersistentDataContainer()
+                .get(HeadDropListener.SPAWN_TOKEN));
+        listener.onPrizeItemSpawn(spawned.event()); // same token cannot fire twice
+        assertTrue(particleCalls.isEmpty());
+        tick();
         assertEquals(1, particleCalls.size());
         Object[] args = particleCalls.getFirst();
         assertEquals(Particle.END_ROD, args[0]);
@@ -176,6 +199,7 @@ class PrizeHeadEffectsTest {
         prize.onEntityDeath(removed);
         removed.getDrops().clear();
         prize.onPrizeDeathFinalized(removed);
+        tick();
         assertTrue(particleCalls.isEmpty());
     }
 
@@ -188,6 +212,8 @@ class PrizeHeadEffectsTest {
             listener.onPrizeDeathFinalized(event);
             assertEquals(1, event.getDrops().size());
             assertTrue(HeadItemFactory.isPrize(event.getDrops().getFirst()));
+            listener.onPrizeItemSpawn(spawn(event.getDrops().getFirst().clone(), event.getEntity().getWorld()).event());
+            tick();
         }
         assertTrue(particleCalls.isEmpty());
     }
@@ -203,20 +229,61 @@ class PrizeHeadEffectsTest {
         assertTrue(particleCalls.isEmpty());
     }
 
-    private boolean glows(HeadDropListener listener, ItemStack stack, boolean cancelled) {
-        AtomicBoolean glowing = new AtomicBoolean();
-        Item item = proxy(Item.class, (method, args) -> switch (method) {
-            case "getItemStack" -> stack;
-            case "setGlowing" -> {
-                glowing.set((Boolean) args[0]);
-                yield null;
+    @Test
+    void cancelledRemovedReplacedAndExpiredSpawnsDoNotEmitParticles() throws Exception {
+        for (String outcome : List.of("cancel-before", "cancel-after", "removed", "replaced", "expired")) {
+            HeadDropListener listener = listener(100.0, true, 20, 0.0);
+            EntityDeathEvent death = death(true);
+            listener.onEntityDeath(death);
+            listener.onPrizeDeathFinalized(death);
+            Spawn spawn = spawn(death.getDrops().getFirst().clone(), death.getEntity().getWorld());
+            if (outcome.equals("expired")) {
+                tick();
             }
+            if (outcome.equals("cancel-before")) {
+                spawn.event().setCancelled(true);
+            }
+            listener.onPrizeItemSpawn(spawn.event());
+            switch (outcome) {
+                case "cancel-after" -> spawn.event().setCancelled(true);
+                case "removed" -> spawn.valid().set(false);
+                case "replaced" -> spawn.stack().set(HeadItemFactory.createPrize(HeadType.PIG));
+                default -> {}
+            }
+            tick();
+            assertTrue(particleCalls.isEmpty(), outcome);
+            assertNull(spawn.stack().get().getItemMeta().getPersistentDataContainer()
+                    .get(HeadDropListener.SPAWN_TOKEN), outcome);
+            assertNull(death.getDrops().getFirst().getItemMeta().getPersistentDataContainer()
+                    .get(HeadDropListener.SPAWN_TOKEN), outcome);
+        }
+    }
+
+    private boolean glows(HeadDropListener listener, ItemStack stack, boolean cancelled) {
+        Spawn spawn = spawn(stack, null);
+        spawn.event().setCancelled(cancelled);
+        listener.onPrizeItemSpawn(spawn.event());
+        return spawn.glowing().get();
+    }
+
+    private record Spawn(ItemSpawnEvent event, AtomicReference<ItemStack> stack,
+                         AtomicBoolean valid, AtomicBoolean glowing) {}
+
+    private Spawn spawn(ItemStack initial, World world) {
+        var stack = new AtomicReference<>(initial);
+        var valid = new AtomicBoolean(true);
+        var glowing = new AtomicBoolean();
+        Item item = proxy(Item.class, (method, args) -> switch (method) {
+            case "getItemStack" -> stack.get();
+            case "setItemStack" -> { stack.set((ItemStack) args[0]); yield null; }
+            case "getLocation" -> new Location(world, 10, 64, 20);
+            case "getWorld" -> world;
+            case "isValid" -> valid.get();
+            case "isDead" -> !valid.get();
+            case "setGlowing" -> { glowing.set((Boolean) args[0]); yield null; }
             default -> null;
         });
-        ItemSpawnEvent event = new ItemSpawnEvent(item);
-        event.setCancelled(cancelled);
-        listener.onPrizeItemSpawn(event);
-        return glowing.get();
+        return new Spawn(new ItemSpawnEvent(item), stack, valid, glowing);
     }
 
     @SuppressWarnings("unchecked")
