@@ -243,6 +243,34 @@ class PrizeHeadBlockListenerTest {
     }
 
     @Test
+    void lateCancelledBreakKeepsPendingPlacement() {
+        var original = HeadItemFactory.createPrize(HeadType.CREEPER);
+        var data = new PersistentDataContainerMock();
+        var updates = new AtomicInteger();
+        Skull placed = skull(Material.CREEPER_HEAD, data, updates, original);
+        Block block = block(placed);
+        listener.onPlace(new BlockPlaceEvent(block, placed, block, original, player(), true, EquipmentSlot.HAND));
+        BlockBreakEvent event = new BlockBreakEvent(block, player());
+        listener.onBreak(event);
+        event.setCancelled(true);
+        tick();
+        assertEquals(1, updates.get());
+        assertPrizeEquals(original, listener.readPrize(placed));
+    }
+
+    @Test
+    void transientSpawnCorrelationIsNotStoredWithPrizeSnapshot() {
+        var original = HeadItemFactory.createPrize(HeadType.CREEPER);
+        var marked = original.clone();
+        marked.editMeta(meta -> meta.getPersistentDataContainer().set(
+                HeadDropListener.SPAWN_TOKEN, UUID.randomUUID().toString()));
+        ItemStack restored = PrizeHeadSnapshot.restore(
+                PrizeHeadSnapshot.capture(marked), marked.getType());
+        assertPrizeEquals(original, restored);
+        assertNull(restored.getItemMeta().getPersistentDataContainer().get(HeadDropListener.SPAWN_TOKEN));
+    }
+
+    @Test
     void mismatchedOrAmbiguousDropIsNotUpgraded() {
         ItemStack prize = HeadItemFactory.createPrize(HeadType.PIG);
         ItemStack normal = new ItemStack(Material.PLAYER_HEAD);

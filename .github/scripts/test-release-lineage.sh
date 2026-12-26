@@ -29,6 +29,8 @@ git update-ref refs/remotes/origin/dev "$(git rev-parse dev)"
 git tag 0.0.1-alpha.2
 
 "$VERIFIER" 0.0.1-alpha.2 >/dev/null
+git tag 0.1.2-beta.1
+"$VERIFIER" 0.1.2-beta.1 >/dev/null
 
 git tag 0.0.1
 if output="$("$VERIFIER" 0.0.1 2>&1)"; then

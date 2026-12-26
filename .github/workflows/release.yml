@@ -80,34 +80,10 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: ./gradlew clean build --no-daemon -Ppaper.api.full-version=26.4.1.build.90-beta -PreleaseVersion="$TAG"
 
-      - name: Verify embedded plugin version
+      - name: Verify version and create tagged release artifacts
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          SOURCE_JAR="build/libs/pheads-$TAG.jar"
-          if [[ ! -f "$SOURCE_JAR" ]]; then
-            echo "Expected build output not found: $SOURCE_JAR"
-            exit 1
-          fi
-
-          PLUGIN_YML="$(unzip -p "$SOURCE_JAR" plugin.yml)"
-          if ! grep -Fxq "version: '$TAG'" <<<"$PLUGIN_YML"; then
-            echo "Built plugin.yml does not report release version $TAG"
-            echo "$PLUGIN_YML"
-            exit 1
-          fi
-
-      - name: Create tagged release artifacts
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: |
-          SOURCE_JAR="build/libs/pheads-$TAG.jar"
-          TARGET_JAR="build/release/pheads-$TAG.jar"
-
-          mkdir -p build/release
-          cp "$SOURCE_JAR" "$TARGET_JAR"
-          cd build/release
-          sha256sum "pheads-$TAG.jar" > "pheads-$TAG.jar.sha256"
+        run: bash .github/scripts/package-release.sh "$TAG"
 
       - name: Attach artifacts to release
         env:
